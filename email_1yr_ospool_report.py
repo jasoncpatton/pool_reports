@@ -632,7 +632,7 @@ def main():
         from_addr="accounting@chtc.wisc.edu",
         to_addrs=to,
         html=html,
-        replyto_addr="ospool-reports@path-cc.io",
+        reply_to_addr="ospool-reports@path-cc.io",
         attachments=[xlsx_file, unmapped_resources_file, unmapped_projects_file],
         smtp_server=args.smtp_server,
         smtp_username=args.smtp_username,

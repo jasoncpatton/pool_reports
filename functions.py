@@ -14,7 +14,10 @@ from email.mime.base import MIMEBase
 from email.utils import formatdate
 from pathlib import Path
 
-import htcondor
+try:
+    import htcondor2 as htcondor
+except ImportError:
+    import htcondor
 from dns.resolver import query as dns_query
 
 
