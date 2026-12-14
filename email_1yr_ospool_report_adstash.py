@@ -321,7 +321,7 @@ def resolve_contributing_institution(key):
     return None
 
 
-def resolve_benefitting_institution(project_key):
+def resolve_benefiting_institution(project_key):
     """Map a project bucket key to (institution_name, short_id).
 
     Returns None if the project cannot be mapped to a known institution.
@@ -363,7 +363,7 @@ def extract_institution_dicts(response):
     for bucket in response.aggregations.projects.buckets:
         if bucket.key.lower() in {"", "unknown"}:
             continue
-        result = resolve_benefitting_institution(bucket.key)
+        result = resolve_benefiting_institution(bucket.key)
         if result is None:
             continue
         name, short_id = result
@@ -520,7 +520,7 @@ def get_monthly_docs(daily_totals_es, raw_es, raw_index):
                     value = user.lower()
                 elif bucket_name == "projects":
                     project = bucket.key.lower()
-                    result = resolve_benefitting_institution(bucket.key)
+                    result = resolve_benefiting_institution(bucket.key)
                     if result is not None:
                         inst_name, short_id = result
                         bucket_first_seen = _epoch_seconds(bucket.first_seen.value) or start_ts
@@ -619,7 +619,7 @@ def write_xlsx_html(docs, total_datasets, xlsx_file, snapshot_diff=None, prev_sn
         ("% Institutions Non-R1", "pct_institutions_union_non_r1"),
         ("% Institutions Benefit and Contrib", "pct_institutions_intersect"),
         ("Unique Institutions Benefiting", "institutions_benefit"),
-        ("Non-R1 Institutions Benefitting", "non_r1_institutions_benefit"),
+        ("Non-R1 Institutions Benefiting", "non_r1_institutions_benefit"),
         ("Unique Institutions Contributing", "institutions_contrib"),
         ("Non-R1 Institutions Contributing", "non_r1_institutions_contrib"),
         ("Unique Institutions Benefit and Contrib", "institutions_intersect"),
@@ -687,7 +687,7 @@ def write_xlsx_html(docs, total_datasets, xlsx_file, snapshot_diff=None, prev_sn
         num_cell = 'style="border: 1px solid black; padding: 4px 8px; text-align: right"'
         html += f'<h2>Week-over-week changes (vs. {prev_snapshot_date})</h2>'
         html += '<table style="border-collapse: collapse">\n'
-        html += f"<tr><th {cell}>Institutions</th><th {cell}>Benefitting</th><th {cell}>Contributing</th><th {cell}>Projects</th></tr>\n"
+        html += f"<tr><th {cell}>Institutions</th><th {cell}>Benefiting</th><th {cell}>Contributing</th><th {cell}>Projects</th></tr>\n"
         if snapshot_diff is None:
             html += f"<p>No snapshot found for {prev_snapshot_date}</p>"
         else:
@@ -701,30 +701,29 @@ def write_xlsx_html(docs, total_datasets, xlsx_file, snapshot_diff=None, prev_sn
             html += f'<td {num_cell}>{n_benefit_added}</td>'
             html += f'<td {num_cell}>{n_contrib_added}</td>'
             html += f'<td {num_cell}>{n_projects_added}</td></tr>\n'
-            html += f'<tr><td {cell}>Removed this week<br>(no usage in past year)</td>'
+            html += f'<tr><td {cell}>Last time active week of {prev_snapshot_date}</td>'
             html += f'<td {num_cell}>{n_benefit_dropped}</td>'
             html += f'<td {num_cell}>{n_contrib_dropped}</td>'
             html += f'<td {num_cell}>{n_projects_dropped}</td></tr>\n'
         html += "</table>"
 
+    # Week-over-week diff lists (benefiting, contributing, projects)
     non_r1_benefit = set(total_datasets["non_r1_institutions_benefit"])
-    all_benefit = set(total_datasets["institutions_benefit"])
-    html += "<h2>Benefitting institutions over the last year (Non-R1 in <strong>bold</strong>)</h2><ol>"
-    sids = sorted(non_r1_benefit, key=_institution_name) + sorted(all_benefit - non_r1_benefit, key=_institution_name)
-    for sid in sids:
-        name = _institution_name(sid)
-        bold = ("<strong>", "</strong>",) if sid in non_r1_benefit else ("", "",)
-        html += f"<li>{bold[0]}{name}{bold[1]}</li>"
-    html += "</ol>"
+    non_r1_contrib = set(total_datasets["non_r1_institutions_contrib"])
 
     if prev_snapshot_date is not None:
         if snapshot_diff is None:
-            html += f"<h3>Benefitting institutions added this week</h3><p>No snapshot found for {prev_snapshot_date}</p>"
-            html += f"<h3>Institutions no longer benefitting in the past year</h3><p>No snapshot found for {prev_snapshot_date}</p>"
+            html += f"<h3>Benefiting institutions added this week</h3><p>No snapshot found for {prev_snapshot_date}</p>"
+            html += f"<h3>Institutions no longer benefiting in the past year</h3><p>No snapshot found for {prev_snapshot_date}</p>"
+            html += f"<h3>Contributing institutions added this week</h3><p>No snapshot found for {prev_snapshot_date}</p>"
+            html += f"<h3>Institutions no longer contributing in the past year</h3><p>No snapshot found for {prev_snapshot_date}</p>"
+            html += f"<h3>Projects added this week</h3><p>No snapshot found for {prev_snapshot_date}</p>"
+            html += f"<h3>Projects no longer running in the past year</h3><p>No snapshot found for {prev_snapshot_date}</p>"
         else:
+            # Benefiting institutions diff
             added = sorted(snapshot_diff["institutions_benefit"]["added"], key=_institution_name)
             dropped = sorted(snapshot_diff["institutions_benefit"]["dropped"], key=_institution_name)
-            html += "<h3>Benefitting institutions added this week (Non-R1 in <strong>bold</strong>)</h3>"
+            html += "<h3>Benefiting institutions added this week (Non-R1 in <strong>bold</strong>)</h3>"
             if added:
                 html += "<ol>"
                 for sid in added:
@@ -734,7 +733,7 @@ def write_xlsx_html(docs, total_datasets, xlsx_file, snapshot_diff=None, prev_sn
                 html += "</ol>"
             else:
                 html += "<p>No differences found from previous report</p>"
-            html += "<h3>Institutions no longer benefitting in the past year</h3>"
+            html += "<h3>Institutions no longer benefiting in the past year</h3>"
             if dropped:
                 html += "<ol>"
                 for sid in dropped:
@@ -743,21 +742,7 @@ def write_xlsx_html(docs, total_datasets, xlsx_file, snapshot_diff=None, prev_sn
             else:
                 html += "<p>No differences found from previous report</p>"
 
-    non_r1_contrib = set(total_datasets["non_r1_institutions_contrib"])
-    all_contrib = set(total_datasets["institutions_contrib"])
-    html += "<h2>Contributing institutions over the last year (Non-R1 in <strong>bold</strong>)</h2><ol>"
-    sids = sorted(non_r1_contrib, key=_institution_name) + sorted(all_contrib - non_r1_contrib, key=_institution_name)
-    for sid in sids:
-        name = _institution_name(sid)
-        bold = ("<strong>", "</strong>",) if sid in non_r1_contrib else ("", "",)
-        html += f"<li>{bold[0]}{name}{bold[1]}</li>"
-    html += "</ol>"
-
-    if prev_snapshot_date is not None:
-        if snapshot_diff is None:
-            html += f"<h3>Contributing institutions added this week</h3><p>No snapshot found for {prev_snapshot_date}</p>"
-            html += f"<h3>Institutions no longer contributing in the past year</h3><p>No snapshot found for {prev_snapshot_date}</p>"
-        else:
+            # Contributing institutions diff
             added = sorted(snapshot_diff["institutions_contrib"]["added"], key=_institution_name)
             dropped = sorted(snapshot_diff["institutions_contrib"]["dropped"], key=_institution_name)
             html += "<h3>Contributing institutions added this week (Non-R1 in <strong>bold</strong>)</h3>"
@@ -779,31 +764,7 @@ def write_xlsx_html(docs, total_datasets, xlsx_file, snapshot_diff=None, prev_sn
             else:
                 html += "<p>No differences found from previous report</p>"
 
-    html += "<h2>Intersection of benefitting and contributing institutions over the last year (Non-R1 in <strong>bold</strong>)</h2><ol>"
-    non_r1_intersect = total_datasets["non_r1_institutions_intersect"]
-    r1_intersect = total_datasets["institutions_intersect"] - non_r1_intersect
-    sids = sorted(non_r1_intersect, key=_institution_name) + sorted(r1_intersect, key=_institution_name)
-    for sid in sids:
-        name = _institution_name(sid)
-        bold = ("<strong>", "</strong>",) if sid in non_r1_intersect else ("", "",)
-        html += f"<li>{bold[0]}{name}{bold[1]}</li>"
-    html += "</ol>"
-
-    html += "<h2>Projects that have run on the OSPool over the last year</h2><ol>"
-    projects = sorted(list(total_datasets["projects"]))
-    for value in projects:
-        project_data = PROJECT_DATA.get(value)
-        if project_data is not None:
-            html += f"<li>{project_data['name']}</li>"
-    for value in total_datasets["unmapped_projects"]:
-        html += f"<li>Unmapped project: {value}</li>"
-    html += "</ol>"
-
-    if prev_snapshot_date is not None:
-        if snapshot_diff is None:
-            html += f"<h3>Projects added this week</h3><p>No snapshot found for {prev_snapshot_date}</p>"
-            html += f"<h3>Projects no longer running in the past year</h3><p>No snapshot found for {prev_snapshot_date}</p>"
-        else:
+            # Projects diff
             added = sorted(snapshot_diff["projects"]["added"])
             dropped = sorted(snapshot_diff["projects"]["dropped"])
             html += "<h3>Projects added this week</h3>"
@@ -822,6 +783,45 @@ def write_xlsx_html(docs, total_datasets, xlsx_file, snapshot_diff=None, prev_sn
                 html += "</ol>"
             else:
                 html += "<p>No differences found from previous report</p>"
+
+    # Full institution and project lists
+    all_benefit = set(total_datasets["institutions_benefit"])
+    html += "<h2>Benefiting institutions over the last year (Non-R1 in <strong>bold</strong>)</h2><ol>"
+    sids = sorted(non_r1_benefit, key=_institution_name) + sorted(all_benefit - non_r1_benefit, key=_institution_name)
+    for sid in sids:
+        name = _institution_name(sid)
+        bold = ("<strong>", "</strong>",) if sid in non_r1_benefit else ("", "",)
+        html += f"<li>{bold[0]}{name}{bold[1]}</li>"
+    html += "</ol>"
+
+    all_contrib = set(total_datasets["institutions_contrib"])
+    html += "<h2>Contributing institutions over the last year (Non-R1 in <strong>bold</strong>)</h2><ol>"
+    sids = sorted(non_r1_contrib, key=_institution_name) + sorted(all_contrib - non_r1_contrib, key=_institution_name)
+    for sid in sids:
+        name = _institution_name(sid)
+        bold = ("<strong>", "</strong>",) if sid in non_r1_contrib else ("", "",)
+        html += f"<li>{bold[0]}{name}{bold[1]}</li>"
+    html += "</ol>"
+
+    html += "<h2>Intersection of benefiting and contributing institutions over the last year (Non-R1 in <strong>bold</strong>)</h2><ol>"
+    non_r1_intersect = total_datasets["non_r1_institutions_intersect"]
+    r1_intersect = total_datasets["institutions_intersect"] - non_r1_intersect
+    sids = sorted(non_r1_intersect, key=_institution_name) + sorted(r1_intersect, key=_institution_name)
+    for sid in sids:
+        name = _institution_name(sid)
+        bold = ("<strong>", "</strong>",) if sid in non_r1_intersect else ("", "",)
+        html += f"<li>{bold[0]}{name}{bold[1]}</li>"
+    html += "</ol>"
+
+    html += "<h2>Projects that have run on the OSPool over the last year</h2><ol>"
+    projects = sorted(list(total_datasets["projects"]))
+    for value in projects:
+        project_data = PROJECT_DATA.get(value)
+        if project_data is not None:
+            html += f"<li>{project_data['name']}</li>"
+    for value in total_datasets["unmapped_projects"]:
+        html += f"<li>Unmapped project: {value}</li>"
+    html += "</ol>"
 
     html += "</body></html>"
     return html
